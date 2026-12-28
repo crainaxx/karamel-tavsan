@@ -1,0 +1,3 @@
+#!/bin/bash
+R="$(cd "$(dirname "$0")/../Resources" && pwd)"
+exec /usr/bin/osascript -l JavaScript "$R/main.js" "$R"

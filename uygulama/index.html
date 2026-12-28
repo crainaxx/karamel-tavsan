@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}canvas{width:100%;height:100%;display:block}canvas.ters{transform:scaleX(-1)}
+</style></head><body><canvas id="c" width="640" height="640"></canvas><script>
+// clip: number of frames, frame-number step in the file name, frames per second
+const CL={idle:[48,2,12],look:[42,2,12],front:[60,2,12],eat:[140,1,24],jump:[34,1,24],toFront:[22,1,24],jumpBack:[34,1,24]};
+const c=document.getElementById('c'),x=c.getContext('2d'),im={};
+for(const k in CL){im[k]=[];for(let i=0;i<CL[k][0];i++){const a=new Image();a.src='frames/'+k+'_'+String(i*CL[k][1]).padStart(3,'0')+'.webp';im[k].push(a)}}
+let clip='idle',rev=false,t0=performance.now(),queue=[],lastEat=performance.now(),last=null,prev=null,fade=0,front=0;
+function play(k,r=false,soft=false){if(soft){prev=last;fade=4}clip=k;rev=r;t0=performance.now()}
+function flip(b){c.className=b?'ters':''}
+flip(location.hash==='#ters');
+const atFront=()=>clip==='front'||(clip==='toFront'&&!rev);
+function tap(){
+  if(clip==='idle'||clip==='look'){queue=[];play('jump',false,true)}
+  else if(clip==='front'){queue=[];play('jumpBack',false,true)}
+  else if(!queue.includes('jump'))queue.unshift('jump');
+}
+function want(k){
+  if(k==='eat'&&clip==='eat')return; if(k==='front'&&atFront())return;
+  if(clip==='idle'){k==='eat'?eat():play('toFront',false,true)} else if(!queue.includes(k))queue.push(k);
+}
+function eat(){lastEat=performance.now();play('eat',false,true)}
+function next(){
+  if(clip==='toFront'){if(!rev){front=Math.random()<.5?1:2;return play('front')}return play('idle')}
+  if(clip==='front'){
+    if(queue[0]==='jump'){queue.shift();return play('jumpBack')}
+    if(--front>0&&!queue.length)return play('front'); return play('toFront',true)}
+  const q=queue.shift();
+  if(q==='jump')return play('jump'); if(q==='eat')return eat(); if(q==='front')return play('toFront');
+  if(clip!=='idle')return play('idle');
+  const r=Math.random(),hungry=performance.now()-lastEat>60000;
+  if(r<.58)play('idle');else if(r<.76)play('look');else if(r<.90)play('toFront');else if(hungry)eat();else play('idle');
+}
+function draw(){
+  const [n,,fps]=CL[clip];let i=Math.floor((performance.now()-t0)/1000*fps);
+  if(i>=n){next();return draw()}
+  const a=im[clip][rev?n-1-i:i];
+  if((a===last&&!fade)||!a.complete||!a.naturalWidth)return;
+  x.globalAlpha=1;x.clearRect(0,0,640,640);
+  if(fade>0&&prev&&prev.naturalWidth){const k=fade/5;x.globalAlpha=1;x.drawImage(prev,0,0);x.globalAlpha=1-k;x.drawImage(a,0,0);fade--}
+  else{x.drawImage(a,0,0);prev=null;fade=0}
+  last=a;
+}
+setInterval(draw,1000/30);
+</script></body></html>
