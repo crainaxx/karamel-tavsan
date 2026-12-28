@@ -41,6 +41,10 @@ python3 blender/kareleri_cevir.py
 ./paketle.sh
 ```
 
+## Lisans
+
+[MIT](LICENSE)
+
 ---
 
 Fikir ve tasarım yönetimi: Duru. Kod ve model Claude ile birlikte yapıldı.
